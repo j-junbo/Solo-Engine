@@ -1,14 +1,18 @@
 #include "application_manager.h"
+#include "engine_api.h"
 #include <iostream>
 #include <utility>
 
 //	Hardcoded base values for now. Will be changed ot be part of a configuration file
 //	later on.
-size_t		ApplicationManager::width{ 1600 };
-size_t		ApplicationManager::height{ 960 };
-std::string	ApplicationManager::windowName{ "yippie!" };
-GLFWwindow*	ApplicationManager::windowPtr{ nullptr };
-bool		ApplicationManager::fullscreen{ false };
+int								ApplicationManager::width{ 1600 };
+int								ApplicationManager::height{ 960 };
+std::string						ApplicationManager::windowName{ "yippie!" };
+GLFWwindow*						ApplicationManager::windowPtr{ nullptr };
+bool							ApplicationManager::fullscreen{ false };
+EngineAPI						ApplicationManager::engineAPI{};
+
+ApplicationManager::scriptFunc	ApplicationManager::scriptUpdate{ nullptr };
 
 std::vector<ApplicationManager::errorCb>   ApplicationManager::errorCbVec;
 std::vector<ApplicationManager::fbsizeCb>  ApplicationManager::fbsizeCbVec;
@@ -51,7 +55,7 @@ void ApplicationManager::init() {
 	}
 	else {    // start in windowed mode
 		windowPtr = glfwCreateWindow(width, height, windowName.c_str(), NULL, NULL);
-		size_t posX{ (mode->width - width) / 2 }, posY{ (mode->height - height) / 2 };   
+		int posX{ (mode->width - width) / 2 }, posY{ (mode->height - height) / 2 };   
 		glfwSetWindowPos(windowPtr, posX, posY);
 	}
 
@@ -74,13 +78,35 @@ void ApplicationManager::init() {
 	glfwSetCursorPosCallback(windowPtr, mPosCbInternal);
 	glfwSetWindowFocusCallback(windowPtr, focusCbInternal);
 
+	// Initialize managers.
+
+
+	// Initialize EngineAPI
+
+
+	// Link to DLL
+
+
+	// get scriptmain.
 }
 
 void ApplicationManager::run() {
 
+	// main update loop
+	//while (true) {
+
+	//}
 }
 
+void ApplicationManager::free() {
+	// Unlink from DLL
 
+	// Free managers
+
+	// Free openGL
+	glfwTerminate();
+
+}
 
 
 void ApplicationManager::addErrorCb(errorCb cb)			{ errorCbVec.push_back(cb); }

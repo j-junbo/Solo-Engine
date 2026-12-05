@@ -4,6 +4,8 @@
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 
+struct EngineAPI;
+
 class ApplicationManager {
 public:
 
@@ -30,7 +32,11 @@ public:
 	static void addMouseposCb(mPosCb cb);
 	static void addFocusCb(focusCb cb);
 
+	static EngineAPI engineAPI;
+
 private:
+
+	using scriptFunc = bool(*)();	// true = passthrough, false = no passthrough
 
 	template <typename... Args> static void errorCbInternal(Args... args);
 	template <typename... Args> static void fbsizeCbInternal(Args... args);
@@ -40,11 +46,12 @@ private:
 	template <typename... Args> static void mPosCbInternal(Args... args);
 	template <typename... Args> static void focusCbInternal(Args... args);
 
-	static size_t		width;
-	static size_t		height;
+	static int			width;
+	static int			height;
 	static std::string	windowName;
 	static GLFWwindow*	windowPtr;
 	static bool			fullscreen;
+	static scriptFunc	scriptUpdate;
 	
 	static std::vector<errorCb>   errorCbVec;
 	static std::vector<fbsizeCb>  fbsizeCbVec;

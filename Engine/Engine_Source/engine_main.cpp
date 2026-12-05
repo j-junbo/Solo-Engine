@@ -1,5 +1,4 @@
 #include <iostream>
-#include <engine_main.h>
 #include <string>
 #include <fmod.hpp>
 #include <rttr/property.h>
@@ -7,9 +6,12 @@
 #include <registry.h>
 #include "components.h"
 
+#include "application_manager.h"
+
+#include <Windows.h>
 
 // currently does not do much, only tests basic functionalities within the engine
-int engine_main(HINSTANCE hInst, HINSTANCE hInstPrev, PSTR cmdline, int cmdshow) {
+extern "C" int engine_main(HINSTANCE hInst, HINSTANCE hInstPrev, PSTR cmdline, int cmdshow) {
 
 	// fmod test
 	FMOD_RESULT result{};
@@ -88,10 +90,14 @@ int engine_main(HINSTANCE hInst, HINSTANCE hInstPrev, PSTR cmdline, int cmdshow)
 	}
 	std::cout << "\n";
 
+	// should be something like this...
+	ApplicationManager::init();
+	ApplicationManager::run();
+	ApplicationManager::free();
 
 	return 0;
 }
 
-EngineAPI getEngineAPI() {
-	return { {[](int i, int j) { return i * j; }} };
+extern "C" EngineAPI* getEngineAPI() {
+	return nullptr;
 }

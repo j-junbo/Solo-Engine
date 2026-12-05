@@ -81,7 +81,7 @@ void SceneManager::render(float dt) {
 }
 
 void SceneLayer::onEnter() {
-	// finds for scripting functions. none for now ig.
+	
 }
 
 void SceneLayer::onExit() {
