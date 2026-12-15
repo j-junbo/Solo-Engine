@@ -37,8 +37,8 @@ void ObjectManager::free() {
 
 }
 
-const Object& ObjectManager::getObject(unsigned id) { return objectList[id]; }
-std::string ObjectManager::getObjectName(unsigned id) { return nameList[id]; }
+Object& ObjectManager::getObject(unsigned id) { return objectList[id]; }
+const std::string& ObjectManager::getObjectName(unsigned id) { return nameList[id]; }
 
 void ObjectManager::addObject(const std::string& name) {
 	// deserialize the object data

@@ -13,8 +13,8 @@ class ObjectManager {
 public:
 	static void init();
 	static void free();
-	static const Object& getObject(unsigned id);
-	static std::string getObjectName(unsigned id);
+	static Object& getObject(unsigned id);
+	static const std::string& getObjectName(unsigned id);
 	static void addObject(const std::string& name);
 
 private:
