@@ -29,7 +29,7 @@ public:
 		Value& operator=(Value&&) = default;
 
 		template<typename T>
-		T* getType() { return std::get_if<T>(this); }
+		T* GetType() { return std::get_if<T>(this); }
 	};
 
     class Object {
@@ -37,14 +37,17 @@ public:
 		std::unordered_map<std::string, Value> storage;
 		friend class Json;
 	public:
-		Value* getValue(const std::string& key);
-		Object* getObject(const std::string& key);
+		Value* GetValue(const std::string& key);
+		Object* GetObject(const std::string& key);
 
 		// Overrides old value if key : val already exists
 		// Please use addObject if you are adding a full object.
-		void addValue(const std::string& key, Value&& val);
+		void AddValue(const std::string& key, Value&& val);
 		// Overrides old object if key : val already exists
-		void addObject(const std::string& key, Object&& obj);
+		void AddObject(const std::string& key, Object&& obj);
+
+		// Removes an item (key : value pair) based on the key
+		void RemoveItem(const std::string& key);
     };
 
 private:
@@ -54,6 +57,7 @@ private:
 public:
 
 	Json() = default;
+	// Use a compressed string
 	Json(const std::string& source);
 	
 	// Move only.
@@ -63,9 +67,10 @@ public:
 	Json& operator=(Json&&) = default;
 
 	// Parse a new file. Completely wipes old stuff away.
+	// If unsure of format, run compress on the string first
 	void Parse(const std::string& source);
 
-    // Returns the source string.
+    // Returns the source string. (Compressed format)
     std::string Source();
 
 	static std::string Prettify(const std::string& source);
@@ -73,5 +78,14 @@ public:
 
 	// Will never be null, but returning a pointer for consistency's sake
 	Object* getRoot();	
+
+private:
+
+	Value parseValue();
+
+	struct Item {
+		std::string name;
+		Object object;
+	};
 
 };
