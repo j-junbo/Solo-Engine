@@ -94,6 +94,7 @@ void Json::Parse(const std::string& source) {
 			sourceView.remove_prefix(index + 2);
 		}
 
+		// Add empty object/array checks
 		// If it is a nested object
 		if (sourceView[0] == '{') {
 			// create new object
@@ -118,8 +119,12 @@ void Json::Parse(const std::string& source) {
 
 			// check if its a }/], if } pop top object and add it as object
 			// to the lower object. Else pop top array and do the same..?
-			if (sourceView[0] == ',') continue;
+			if (sourceView[0] == ',') {
+				sourceView.remove_prefix(1);
+				continue;
+			}
 			// wonder if i can make my code here cleaner...
+			// Need to fix later on for cases where this is layered, like double array ends ]]
 			if (sourceView[0] == '}') {
 				Object newObject = std::move(std::get<Object>(itemStack.top().object));
 				std::string newName = itemStack.top().name;
@@ -152,7 +157,10 @@ void Json::Parse(const std::string& source) {
 			else {
 				// ...??
 			}
-
+			
+			// Remove the }/]
+			// Maybe a do while loop? to check for cases like ]}]
+			sourceView.remove_prefix(1);
 		}
 
 
