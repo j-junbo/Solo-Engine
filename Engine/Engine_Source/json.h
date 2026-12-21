@@ -13,11 +13,11 @@ public:
 	struct Object;
 	
 	using ObjectPtr = std::unique_ptr<Object>;
-	using ValueArray = std::vector<Value>;
+	using ValueArray = std::vector<Value>;		// maybe should wrap this too...
 	using ValueBase = std::variant<bool, int, unsigned, float, double, std::string, ObjectPtr, ValueArray>;
 
 	// Inherits constructor and assignment operator
-	class Value : ValueBase {
+	class Value : public ValueBase {
 	public:
 		using ValueBase::ValueBase;
 		using ValueBase::operator=;
@@ -81,11 +81,12 @@ public:
 
 private:
 
-	Value parseValue();
+	// Parses the value. Does not touch the ending , } or ]
+	Value parseValue(std::string_view& sourceView);
 
 	struct Item {
 		std::string name;
-		Object object;
+		std::variant<Object, ValueArray> object;
 	};
 
 };
