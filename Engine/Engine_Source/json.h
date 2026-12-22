@@ -89,4 +89,25 @@ private:
 		std::variant<Object, ValueArray> object;
 	};
 
+	// Helper functor to add objects to the top
+	// of the itemstack
+	// Should I class this..?
+	struct AddToTop {
+		bool& isArray;
+		std::stack<Item>& itemStack;
+
+		AddToTop() = delete;
+		AddToTop(bool& isArray, std::stack<Item>& itemStack) : isArray{ isArray }, itemStack{ itemStack } {}
+
+		// If supplied with a value/object, it does not pop the top.
+		// It solely adds the supplied value/object into the current top
+		// in itemstack, and does not change isArray.
+		void operator()(const std::string& name, Value&& value);
+		void operator()(const std::string& name, Object&& object);
+		// Automatically pops the top of the stack and adds it to the
+		// item below, updating isArray alongside
+		void operator()();
+
+	};
+
 };

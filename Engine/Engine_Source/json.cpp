@@ -34,6 +34,39 @@ void Json::Object::RemoveItem(const std::string& key) {
 	storage.erase(key);
 }
 
+void Json::AddToTop::operator()(const std::string& name, Value&& value) {
+	if (isArray) std::get<ValueArray>(itemStack.top().object).emplace_back(std::move(value));
+	else std::get<Object>(itemStack.top().object).AddValue(name, std::move(value));
+}
+
+void Json::AddToTop::operator()(const std::string& name, Object&& object) {
+	if (isArray) std::get<ValueArray>(itemStack.top().object).emplace_back(std::make_unique<Object>(std::move(object)));
+	else std::get<Object>(itemStack.top().object).AddObject(name, std::move(object));
+}
+
+void Json::AddToTop::operator()() {
+	if (isArray) {
+		Value newVal		= std::move(std::get<ValueArray>(itemStack.top().object));
+		std::string newName = std::move(itemStack.top().name);
+
+		itemStack.pop();
+
+		isArray = std::holds_alternative<ValueArray>(itemStack.top().object);
+
+		(*this)(newName, std::move(newVal));
+	}
+	else {
+		Object newObj		= std::move(std::get<Object>(itemStack.top().object));
+		std::string newName = std::move(itemStack.top().name);
+
+		itemStack.pop();
+
+		isArray = std::holds_alternative<ValueArray>(itemStack.top().object);
+
+		(*this)(newName, std::move(newObj));
+	}
+}
+
 Json::Json(const std::string& source) { Parse(source); }
 
 // Because this is assuming a compressed string, this would
@@ -42,19 +75,25 @@ void Json::Parse(const std::string& source) {
 
 	std::string_view sourceView(source);
 	std::stack<Item> itemStack;
+	// The empty object is the new baseobject
 	itemStack.emplace("", Object{});
 	// Skipping first char, which is opening '{'
 	// Skipping second char too, which is the opening '"'
-	sourceView.remove_prefix(2);
+	sourceView.remove_prefix(1);
 
 	bool isArray{ false };
 
-	while (!itemStack.empty()) {
+	// Function for updating top of stack
+	AddToTop topFunction(isArray, itemStack);
+
+	while (sourceView.size()) {
 		// Needs to be outside
 		std::string name;
 		// Name parsing skipped if parsing arrays
 		if (!isArray) {
 			size_t index{};
+			// Removing the starting '"'
+			sourceView.remove_prefix(1);
 			for (; index < sourceView.size(); index++) {
 				// End of the name
 				if (sourceView[index] == '\"') {
@@ -97,72 +136,76 @@ void Json::Parse(const std::string& source) {
 		// Add empty object/array checks
 		// If it is a nested object
 		if (sourceView[0] == '{') {
-			// create new object
-			itemStack.emplace(std::move(name), Object{});
-			// Skip the {"
-			sourceView.remove_prefix(2);
-			isArray = false;
-			continue;
+			// Empty object
+			if (sourceView[1] == '}') {
+				// Add empty object into top of list
+				topFunction(name, Object{});
+				sourceView.remove_prefix(2);
+			}
+			else {
+				// create new object
+				itemStack.emplace(std::move(name), Object{});
+				// Skip the {
+				sourceView.remove_prefix(1);
+				isArray = false;
+				continue;
+			}
 		}
 		// If it is an array
 		else if (sourceView[0] == '[') {
-			itemStack.emplace(std::move(name), ValueArray{});
-			// Skip the [ 
-			sourceView.remove_prefix(1);
-			isArray = true;
-			continue;
+			if (sourceView[1] == ']') {
+				// Add empty array to top of list
+				topFunction(name, ValueArray{});
+				sourceView.remove_prefix(2);
+			}
+			else {
+				itemStack.emplace(std::move(name), ValueArray{});
+				// Skip the [ 
+				sourceView.remove_prefix(1);
+				isArray = true;
+				continue;
+			}
 		}
 		// Just a normal value
 		else {
-			if (isArray) std::get<ValueArray>(itemStack.top().object).emplace_back(parseValue(sourceView));
-			else std::get<Object>(itemStack.top().object).AddValue(name, parseValue(sourceView));
+			topFunction(name, parseValue(sourceView));
+		}
 
-			// check if its a }/], if } pop top object and add it as object
-			// to the lower object. Else pop top array and do the same..?
-			if (sourceView[0] == ',') {
+		// If its a ',', that means its just new object afterwards.
+		if (sourceView[0] == ',') {
+			// Remove ,
+			sourceView.remove_prefix(1);
+			continue;
+		}
+
+		do {
+			// If it's a } or ], end of object/array, call the
+			// functor to auto pop top and insert it into the next
+			// top.
+			if (sourceView[0] == '}' || sourceView[0] == ']') {
+				// Remove the }/]
 				sourceView.remove_prefix(1);
-				continue;
-			}
-			// wonder if i can make my code here cleaner...
-			// Need to fix later on for cases where this is layered, like double array ends ]]
-			if (sourceView[0] == '}') {
-				Object newObject = std::move(std::get<Object>(itemStack.top().object));
-				std::string newName = itemStack.top().name;
 
-				itemStack.pop();
-
-				if (itemStack.empty()) baseObject = std::move(newObject);
-				else {
-					isArray = std::holds_alternative<ValueArray>(itemStack.top().object);
-
-					if (isArray) std::get<ValueArray>(itemStack.top().object).emplace_back(std::make_unique<Object>(std::move(newObject)));
-					else std::get<Object>(itemStack.top().object).AddObject(newName, std::move(newObject));
-				}
-			}
-			else if (sourceView[0] == ']') {
-				Value array = std::move(std::get<ValueArray>(itemStack.top().object));
-				std::string newName = itemStack.top().name;
-
-				itemStack.pop();
-
-				if (itemStack.empty()) baseObject.AddValue(name, std::move(array));
-				else {
-					isArray = std::holds_alternative<ValueArray>(itemStack.top().object);
-
-					if (isArray) std::get<ValueArray>(itemStack.top().object).emplace_back(array);
-					else std::get<Object>(itemStack.top().object).AddValue(newName, std::move(array));
-				}
-
+				if (itemStack.size() > 1) topFunction();
+				else break; // Last char, it is the root object.
 			}
 			else {
 				// ...??
 			}
-			
-			// Remove the }/]
-			// Maybe a do while loop? to check for cases like ]}]
-			sourceView.remove_prefix(1);
-		}
 
+
+			// few cases:
+			// 1: end of obj/array in list, so },"name"
+			// 2: nested obj/array, so }]]} etc.
+			if (sourceView[0] == ',') {
+				sourceView.remove_prefix(1);
+				break;
+			}
+		} while (true);
 
 	}
+
+	// Itemstack should only have one obj and thats the base obj
+
+	baseObject = std::move(std::get<Object>(itemStack.top().object));
 }
